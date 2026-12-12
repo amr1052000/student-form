@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>تسجيل الاسم</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 18px;
+    background: #f4f6f8;
+    color: #17202a;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  .card {
+    width: 100%;
+    max-width: 420px;
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 26px 20px 24px;
+    box-shadow: 0 8px 28px rgba(16, 34, 51, 0.10);
+    text-align: center;
+  }
+  h1 {
+    margin: 0 0 8px;
+    font-size: 1.35rem;
+    line-height: 1.4;
+    font-weight: 700;
+  }
+  .hint {
+    margin: 0 0 22px;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: #5b6b7c;
+  }
+  label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-align: right;
+    color: #33475b;
+  }
+  input[type="text"] {
+    width: 100%;
+    padding: 15px 14px;
+    font-size: 1.05rem;
+    font-family: inherit;
+    text-align: right;
+    border: 1.5px solid #cfd8e3;
+    border-radius: 12px;
+    background: #fbfcfd;
+    color: #17202a;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  input[type="text"]:focus {
+    border-color: #2f7dd1;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(47, 125, 209, 0.14);
+  }
+  input[readonly] { color: #6b7a8a; background: #f0f3f7; }
+  .status {
+    margin-top: 18px;
+    min-height: 24px;
+    font-size: 1rem;
+    line-height: 1.6;
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .status.show { opacity: 1; }
+  .status.ok { color: #1c7a4a; }
+  .status.warn { color: #a3540b; }
+  .sink { position: absolute; width: 1px; height: 1px; left: -9999px; top: -9999px; border: 0; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <h1>تسجيل الاسم</h1>
+    <p class="hint" id="hint">اكتب اسمك بالكامل، وبعدها اضغط «انتقال» على الكيبورد.</p>
+
+    <form id="f" method="POST" autocomplete="off"
+          action="https://docs.google.com/forms/d/e/1FAIpQLSc4uFkEoQ1j6FunANfDA4OuUL2oidkMqpMrn6UgQkIkd8bApg/formResponse"
+          target="sink">
+      <label for="name">اسم الطالب</label>
+      <input type="text" id="name" name="entry.910098999" placeholder="اكتب اسمك هنا"
+             required autocomplete="name" enterkeyhint="go" autocapitalize="words" spellcheck="false">
+      <input type="hidden" name="entry.240493119" value="4">
+      <input type="hidden" name="entry.420633098" value="4">
+      <input type="hidden" name="entry.179482268" value="5">
+      <input type="hidden" name="fvv" value="1">
+      <input type="hidden" name="pageHistory" value="0">
+      <input type="hidden" name="submitted" value="1">
+    </form>
+
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+  </main>
+
+  <iframe class="sink" name="sink" id="sink" title="sink" tabindex="-1" aria-hidden="true"></iframe>
+
+<script>
+(function () {
+  var form = document.getElementById('f');
+  var input = document.getElementById('name');
+  var status = document.getElementById('status');
+  var sink = document.getElementById('sink');
+  var state = 'idle';
+  var timer = null;
+
+  function say(text, kind) {
+    status.textContent = text;
+    status.className = 'status show' + (kind ? ' ' + kind : '');
+  }
+
+  function send() {
+    if (state !== 'idle') return;
+    var value = input.value.trim();
+    if (!value) return;
+    input.value = value;
+    state = 'sending';
+    input.readOnly = true;
+    say('جاري التسجيل…', 'warn');
+    form.submit();
+    timer = setTimeout(function () {
+      if (state !== 'sending') return;
+      state = 'idle';
+      input.readOnly = false;
+      say('مش عارفين نتأكد من التسجيل. اتأكد من النت وجرب تاني.', 'warn');
+    }, 20000);
+  }
+
+  sink.addEventListener('load', function () {
+    if (state !== 'sending') return;
+    if (timer) clearTimeout(timer);
+    state = 'done';
+    input.readOnly = true;
+    document.getElementById('hint').textContent = 'تمام، الاسم اتسجل.';
+    say('تم تسجيل إجابتك.', 'ok');
+  });
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    send();
+  });
+
+  input.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' || event.keyCode === 13) {
+      event.preventDefault();
+      send();
+      input.blur();
+    }
+  });
+
+  input.addEventListener('blur', function () {
+    send();
+  });
+})();
+</script>
+</body>
+</html>
